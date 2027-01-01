@@ -15,8 +15,9 @@ use windows_sys::Win32::{
         PROCESS_QUERY_LIMITED_INFORMATION, ReleaseMutex, WaitForSingleObject,
     },
     UI::WindowsAndMessaging::{
-        AllowSetForegroundWindow, EnumWindows, GW_OWNER, GetWindow, GetWindowThreadProcessId,
-        IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindow,
+        AllowSetForegroundWindow, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongW,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow,
+        ShowWindow, WS_EX_TOOLWINDOW,
     },
 };
 
@@ -89,9 +90,11 @@ unsafe extern "system" fn visit(window: HWND, data: LPARAM) -> windows_sys::core
     unsafe {
         GetWindowThreadProcessId(window, &mut pid);
         // A visible top-level window of the holder that no other window owns is the launcher window or a message box it shows.
+        // Tool windows are left out: winit keeps a hidden helper window that passes the other checks.
         if pid == search.pid
             && IsWindowVisible(window) != 0
             && GetWindow(window, GW_OWNER).is_null()
+            && GetWindowLongW(window, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW == 0
         {
             search.found = window;
             return 0;
